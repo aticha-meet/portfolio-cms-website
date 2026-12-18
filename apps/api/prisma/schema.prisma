@@ -1,0 +1,24 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "postgresql"
+ url = env("DATABASE_URL")
+ directUrl = env("DIRECT_URL")
+}
+model Portfolio {
+ id Int @id
+ revision Int @default(1)
+ settings Json
+ entries Entry[]
+}
+model Entry {
+ id String @id
+ kind String
+ published Boolean
+ position Int
+ content Json
+ portfolioId Int
+ portfolio Portfolio @relation(fields:[portfolioId],references:[id])
+ @@index([portfolioId,published,position])
+}

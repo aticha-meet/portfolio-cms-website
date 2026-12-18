@@ -1,0 +1,24 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": ["shared/**"],
+  "globalPassThroughEnv": [
+    "DATABASE_URL",
+    "DIRECT_URL",
+    "ADMIN_USER_ID",
+    "SUPABASE_*",
+    "LOCAL_DEMO",
+    "API_URL",
+    "ADMIN_ORIGIN",
+    "CONTAINER"
+  ],
+  "tasks": {
+    "api#build": {"outputs":["dist/**"]},
+    "dev": { "cache": false, "persistent": true },
+    "build": {
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "env": ["NEXT_PUBLIC_*"],
+      "outputs": [".next/**", "!.next/cache/**"]
+    },
+    "check": { "cache": false }
+  }
+}

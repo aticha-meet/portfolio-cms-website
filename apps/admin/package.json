@@ -1,0 +1,23 @@
+{
+  "name": "admin",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build --webpack",
+    "start": "next start -p 3001",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "16",
+    "react": "19",
+    "react-dom": "19",
+    "axios": "latest",
+    "lucide-react": "latest",
+    "@fontsource/ibm-plex-sans-thai": "latest",
+    "@supabase/supabase-js": "latest",
+    "@tiptap/react": "latest",
+    "@tiptap/starter-kit": "latest",
+    "@tiptap/extension-image": "latest"
+  },
+  "devDependencies": {}
+}

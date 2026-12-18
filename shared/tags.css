@@ -1,0 +1,37 @@
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tag-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  background: #e7f7eb;
+  color: #136136;
+  border: 1px solid #b9e3c8;
+  border-radius: 6px;
+  font:
+    600 14px/1.5 Inter,
+    "IBM Plex Sans Thai",
+    sans-serif;
+  padding: 2px 9px;
+}
+.tag-list li button {
+  background: none;
+  border: 0;
+  padding: 0 3px;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+}
+html[data-theme="dark"] .tag-list li {
+  background: #183a29;
+  color: #9ee6ab;
+  border-color: #336343;
+}

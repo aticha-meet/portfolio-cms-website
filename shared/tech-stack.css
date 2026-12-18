@@ -1,0 +1,69 @@
+.stack-window {
+  --syntax: #ae4500;
+  background: var(--bg, #fff);
+  color: var(--ink, #151714);
+  border: 2px solid currentColor;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 3px currentColor;
+  font:
+    600 clamp(14px, 1.28vw, 18px)/1.9 Consolas,
+    "Courier New",
+    monospace;
+  margin-block: 18px 6px;
+}
+html[data-theme="dark"] .stack-window {
+  --syntax: #ffa552;
+}
+.stack-title {
+  background: var(--tint, #f4f5f6);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-bottom: 2px solid currentColor;
+  padding: 8px 17px;
+  font-size: 14px;
+}
+.stack-title i {
+  display: block;
+  width: 13px;
+  height: 13px;
+  border: 2px solid #151714;
+  border-radius: 50%;
+  background: #ff901f;
+}
+.stack-title i:nth-child(2) {
+  background: #ffdc51;
+}
+.stack-title i:nth-child(3) {
+  background: #69cb56;
+  margin-right: 10px;
+}
+.stack-window code {
+  display: block;
+  padding: clamp(12px, 2vw, 28px);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.stack-line {
+  display: block;
+  padding-left: 3ch;
+  text-indent: -3ch;
+}
+.stack-keyword,
+.stack-line b {
+  color: var(--syntax);
+}
+.stack-string {
+  color: var(--green, #15743a);
+}
+@media (max-width: 560px) {
+  .stack-window {
+    font-size: 13px;
+    line-height: 1.85;
+  }
+  .stack-window code {
+    padding: 12px 9px;
+  }
+}

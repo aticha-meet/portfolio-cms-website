@@ -1,0 +1,45 @@
+name: aticha-portfolio
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: localportfolio
+      POSTGRES_DB: portfolio
+    ports: ["127.0.0.1:55437:5432"]
+    volumes: ["portfolio-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U postgres -d portfolio"]
+      interval: 3s
+      retries: 20
+  api:
+    build: .
+    profiles: [app]
+    command: sh -c "pnpm --filter api migrate && pnpm --filter api start"
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      DATABASE_URL: postgresql://postgres:localportfolio@db:5432/portfolio
+      DIRECT_URL: postgresql://postgres:localportfolio@db:5432/portfolio
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:-}
+      ADMIN_USER_ID: ${ADMIN_USER_ID:-}
+      CONTAINER: "1"
+    ports: ["127.0.0.1:3002:3002"]
+  web:
+    build: .
+    profiles: [app]
+    command: pnpm --filter web dev
+    environment:
+      API_URL: http://api:3002
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
+  admin:
+    build: .
+    profiles: [app]
+    command: pnpm --filter admin dev
+    environment:
+      NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_URL:-}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:-}
+    ports: ["127.0.0.1:3001:3001"]
+volumes:
+  portfolio-data:

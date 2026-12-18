@@ -1,0 +1,176 @@
+.postcard {
+  --rule: color-mix(in srgb, var(--ink) 26%, transparent);
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: clamp(32px, 4vw, 60px);
+  background: color-mix(in srgb, var(--bg) 93%, #60bf49);
+  border: 2px solid var(--ink);
+  border-radius: 15px;
+  box-shadow: 0 4px var(--ink);
+}
+.postcard:after {
+  content: "";
+  position: absolute;
+  inset: auto 14px 0;
+  height: 6px;
+  background: repeating-linear-gradient(
+    -55deg,
+    #ff911a 0 18px,
+    transparent 18px 29px,
+    #4ba35d 29px 47px,
+    transparent 47px 58px
+  );
+}
+.invitation {
+  padding-right: 12%;
+  align-self: center;
+}
+.invitation h3 {
+  margin: 0;
+  font-size: clamp(32px, 3.2vw, 48px);
+  letter-spacing: -0.035em;
+  line-height: 1.3;
+}
+.invitation h3 span {
+  color: var(--orange);
+}
+.invitation p {
+  font-size: 17px;
+  margin: 12px 0 24px;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+.invitation .btn {
+  margin-top: 20px;
+  width: fit-content;
+}
+.channels {
+  border-left: 2px dashed var(--rule);
+  padding-left: 12%;
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  min-width: 0;
+}
+.contact-line {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 44px;
+  gap: 16px;
+  align-items: center;
+  padding: 18px 0;
+}
+.contact-line + .contact-line {
+  border-top: 1px solid var(--rule);
+}
+.channel {
+  font-size: 14px;
+  color: var(--green);
+  font-weight: 700;
+}
+.contact-line strong {
+  font-size: clamp(16px, 1.5vw, 20px);
+}
+.address {
+  user-select: all;
+}
+.contact-line > svg {
+  justify-self: center;
+}
+.contact-icon,
+.copy-address {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  width: 44px;
+  border-radius: 10px;
+}
+.contact-icon {
+  border: 2px solid var(--ink);
+  background: var(--bg);
+}
+.copy-address {
+  position: relative;
+}
+a.contact-line:hover,
+.copy-address:hover {
+  color: var(--green);
+}
+.copy-address:hover {
+  background: var(--bg);
+}
+.copy-address [role="status"]:not(:empty) {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  font-size: 14px;
+  width: max-content;
+  max-width: 200px;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: 6px;
+  padding: 5px 10px;
+}
+.stamp {
+  position: absolute;
+  top: -19px;
+  right: 28px;
+  background: #ffdda2;
+  padding: 10px;
+  rotate: 10deg;
+  border: 4px dotted #fff;
+  outline: 1px solid #442b14;
+  box-shadow: 2px 3px #111;
+}
+.stamp img {
+  display: block;
+  width: 42px;
+  image-rendering: pixelated;
+}
+.education {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  color: var(--green);
+  font-weight: 600;
+}
+.education svg {
+  flex: none;
+  margin-top: 3px;
+}
+@media (max-width: 860px) {
+  .postcard {
+    grid-template-columns: 1fr;
+    gap: 30px;
+    padding: 30px 22px 20px;
+  }
+  .invitation {
+    padding: 0;
+  }
+  .channels {
+    border: 0;
+    border-top: 2px dashed var(--rule);
+    padding: 0;
+  }
+  .contact-line {
+    gap: 10px;
+    grid-template-columns: 38px minmax(0, 1fr) 40px;
+  }
+  .contact-icon {
+    height: 38px;
+    width: 38px;
+  }
+  .stamp {
+    right: 16px;
+    padding: 6px;
+  }
+  .stamp img {
+    width: 35px;
+  }
+  .invitation p {
+    font-size: 16px;
+  }
+  .contact-line strong {
+    font-size: 15px;
+  }
+}

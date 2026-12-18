@@ -1,0 +1,256 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f6f8f6;
+  color: #17221b;
+  font:
+    16px "IBM Plex Sans Thai",
+    sans-serif;
+}
+main {
+  display: grid;
+  grid-template-columns: 235px 1fr;
+  min-height: 100vh;
+}
+aside {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  background: white;
+  border-right: 1px solid #dee4e0;
+}
+aside h2 span {
+  color: #ef721e;
+}
+a {
+  color: #146340;
+  text-decoration: none;
+  padding: 14px;
+}
+button,
+.upload,
+input:not([type="checkbox"]),
+select,
+textarea {
+  font: inherit;
+  border-radius: 8px;
+  background: white;
+  border: 1px solid #d6ded9;
+  color: inherit;
+  padding: 8px 14px;
+}
+button,
+.upload {
+  cursor: pointer;
+  font-weight: 600;
+  white-space: nowrap;
+}
+button:hover,
+.active,
+.upload:hover {
+  background: #d7f2df;
+  color: #115b31;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+aside button {
+  text-align: left;
+  border: none;
+}
+input:not([type="checkbox"]),
+select,
+textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+input[hidden] {
+  display: none;
+}
+input[type="checkbox"] {
+  accent-color: #187340;
+  width: 19px;
+  height: 19px;
+  vertical-align: middle;
+  margin-right: 10px;
+}
+.panel {
+  width: min(92%, 900px);
+  margin: 0 auto 64px;
+  min-width: 0;
+}
+header,
+.row,
+.card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header {
+  position: sticky;
+  top: 0;
+  background: #f6f8f6;
+  padding: 20px 0;
+  z-index: 3;
+  flex-wrap: wrap;
+}
+header span {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  max-width: 48%;
+}
+h1 {
+  margin: 0 auto 0 0;
+  font-size: 26px;
+}
+.save {
+  background: #186c43;
+  color: white;
+  padding: 11px 20px;
+}
+.save:hover {
+  background: #15492f;
+  color: white;
+}
+.card,
+.login,
+fieldset,
+.editor {
+  background: white;
+  border: 1px solid #e0e6e1;
+  border-radius: 12px;
+  padding: 17px;
+  margin: 14px 0;
+  min-width: 0;
+}
+fieldset {
+  padding: 24px;
+}
+.card b,
+.name {
+  margin-right: auto;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.name {
+  border: 0;
+}
+.row,
+.card {
+  flex-wrap: wrap;
+}
+.row input:not([type="checkbox"]) {
+  width: auto;
+  flex: 1;
+}
+label {
+  display: block;
+  margin: 16px 0;
+}
+label input,
+label textarea,
+label select {
+  margin-top: 5px;
+}
+.upload {
+  display: inline-block;
+  margin: 0;
+}
+.delete {
+  color: #ba2915;
+}
+.tiptap {
+  padding: 16px 0;
+  min-height: 170px;
+  outline: none;
+}
+.tiptap img,
+article img {
+  max-width: 100%;
+}
+article .editor {
+  border: none;
+  padding: 0;
+}
+.login {
+  max-width: 400px;
+  margin: 20vh auto;
+  padding: 36px;
+}
+small {
+  color: #52725e;
+}
+@media (max-width: 760px) {
+  main {
+    display: block;
+  }
+  aside {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 16px;
+    gap: 2px;
+  }
+  aside h2 {
+    width: 100%;
+    margin: 0;
+  }
+  fieldset,
+  .card {
+    padding: 12px;
+  }
+  h1 {
+    font-size: 21px;
+  }
+  button {
+    font-size: 14px;
+    padding: 7px 10px;
+  }
+}
+aside h2 {
+  font-family: Arial, sans-serif;
+  letter-spacing: -1px;
+}
+
+.milestone {
+  margin-top: 20px;
+  border: 1px solid #d6ded9;
+  padding: 18px;
+  border-radius: 12px;
+}
+.milestone b {
+  margin-right: auto;
+}
+.suggestions {
+  margin: 14px 0;
+}
+.suggestions button {
+  font-size: 14px;
+  padding: 5px 10px;
+}
+
+.skill-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto auto;
+  gap: 10px;
+  align-items: end;
+  margin: 16px 0;
+}
+.skill-editor label {
+  margin: 0;
+}
+@media (max-width: 1000px) {
+  .skill-editor {
+    grid-template-columns: 1fr auto;
+    border-bottom: 1px solid #ddd;
+    padding-bottom: 16px;
+  }
+  .skill-editor label {
+    grid-column: 1/-1;
+  }
+}

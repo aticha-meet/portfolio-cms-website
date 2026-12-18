@@ -1,0 +1,29 @@
+{
+  "name": "api",
+  "private": true,
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "vercel-build": "prisma generate && tsc --noEmit",
+    "generate": "prisma generate",
+    "start": "tsx src/server.ts",
+    "migrate": "prisma migrate deploy",
+    "seed:profile": "tsx prisma/seed-profile.ts",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "express": "5",
+    "cors": "latest",
+    "@supabase/supabase-js": "latest",
+    "@prisma/client": "6",
+    "prisma": "6",
+    "zod": "latest",
+    "dotenv": "latest",
+    "sanitize-html": "latest",
+    "tsx": "latest",
+    "@types/express": "latest",
+    "@types/cors": "latest",
+    "@types/sanitize-html": "latest"
+  },
+  "devDependencies": {}
+}
