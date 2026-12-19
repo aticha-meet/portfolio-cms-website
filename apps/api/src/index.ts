@@ -17,9 +17,11 @@ const demo =
   env.DATABASE_URL?.startsWith(
     "postgresql://postgres:localportfolio@127.0.0.1:55437/portfolio",
   );
-const origin = demo
-  ? "http://localhost:3001"
-  : env.ADMIN_ORIGIN || "http://localhost:3001";
+const origin = env.LOCAL_DEMO
+  ? demo
+    ? "http://localhost:3001"
+    : env.ADMIN_ORIGIN || "http://localhost:3001"
+  : "";
 const supa =
   !demo && env.SUPABASE_URL && env.SUPABASE_SECRET_KEY
     ? createClient(env.SUPABASE_URL, env.SUPABASE_SECRET_KEY, {
