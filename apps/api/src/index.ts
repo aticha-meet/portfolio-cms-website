@@ -1,12 +1,13 @@
+import { loadSite, commitSite } from "./repository";
+import { change } from "../../../shared/changes";
 import "dotenv/config";
 import express, { type ErrorRequestHandler } from "express";
 import cors from "cors";
 import { createClient } from "@supabase/supabase-js";
 import { PrismaClient } from "@prisma/client";
 import sanitize from "sanitize-html";
-import { schema, sample, type Site, type Entry } from "../../../shared/model";
-import fs from "node:fs/promises";
-import { randomUUID } from "node:crypto";
+import { sample, type Site, type Entry } from "../../../shared/model";
+import { storage } from "./storage";
 const env = process.env;
 const demo =
   env.LOCAL_DEMO === "true" &&
@@ -25,8 +26,8 @@ const supa =
         auth: { persistSession: false, autoRefreshToken: false },
       })
     : null;
-const bucket = supa?.storage.from("portfolio");
 const db = new PrismaClient();
+const media = storage(db, !!demo, supa, () => read(true));
 const app = express();
 app.use(cors({ origin }), express.json({ limit: "3mb" }));
 const clean = (s: string) =>
@@ -56,16 +57,8 @@ const clean = (s: string) =>
     allowProtocolRelative: false,
   });
 async function read(admin = false): Promise<Site> {
-  const data = await db.portfolio.findUnique({
-    where: { id: 1 },
-    include: {
-      entries: {
-        where: admin ? {} : { published: true },
-        orderBy: { position: "asc" },
-      },
-    },
-  });
-  if (!data)
+  const site = await loadSite(db, admin);
+  if (!site)
     return demo
       ? sample
       : {
@@ -73,20 +66,10 @@ async function read(admin = false): Promise<Site> {
           entries: [],
           profile: { ...sample.profile, bio: { th: "", en: "" }, skills: [] },
         };
-  const entries = data.entries.map(({ id, kind, published, content }) => ({
-    ...(content as Entry),
-    id,
-    kind: kind as Entry["kind"],
-    published,
-  }));
-  const site = schema.parse({
-    ...(data.settings as object),
-    revision: data.revision,
-    entries,
-  });
   if (!admin) {
-    site.entries = entries.filter((e) =>
-      site.sections.some((s) => s.key === e.kind && s.visible),
+    site.entries = site.entries.filter(
+      (e) =>
+        !e.trashed && site.sections.some((s) => s.key === e.kind && s.visible),
     );
     const ids = new Set(site.entries.map((e) => e.id));
     for (const e of site.entries)
@@ -108,11 +91,17 @@ async function read(admin = false): Promise<Site> {
   }
   return site;
 }
-app.get("/site", async (_, res) => res.json(await read()));
+app.get("/site", async (_, res) => res.json(await media.present(await read())));
 app.get("/projects", async (_, res) =>
-  res.json((await read()).entries.filter((x) => x.kind === "projects")),
+  res.json(
+    (await media.present(await read())).entries.filter(
+      (x) => x.kind === "projects",
+    ),
+  ),
 );
-app.get("/profile", async (_, res) => res.json((await read()).profile));
+app.get("/profile", async (_, res) =>
+  res.json((await media.present(await read())).profile),
+);
 app.get("/categories", async (_, res) => res.json((await read()).categories));
 app.use("/admin", async (req, res, next) => {
   res.set("Cache-Control", "no-store");
@@ -124,105 +113,117 @@ app.use("/admin", async (req, res, next) => {
     auth === "Bearer local-demo"
   )
     return next();
-  if (!supa || !auth?.startsWith("Bearer ") || !env.ADMIN_USER_ID)
-    return res.status(401).json({ error: "Login required" });
+  if (!auth?.startsWith("Bearer "))
+    return res.status(401).json({ error: "กรุณาเข้าสู่ระบบ" });
+  if (!supa)
+    return res
+      .status(503)
+      .json({ error: "ยังไม่ได้ตั้งค่า Supabase Secret Key ที่ API" });
   const {
     data: { user },
     error,
   } = await supa.auth.getUser(auth.slice(7));
-  if (
-    error ||
-    !user ||
-    user.id !== env.ADMIN_USER_ID ||
-    user.app_metadata.provider !== "google"
-  )
-    return res.status(403).json({ error: "Admin only" });
+  if (error || !user)
+    return res.status(401).json({ error: "กรุณาเข้าสู่ระบบอีกครั้ง" });
+  if (!user.email_confirmed_at || user.app_metadata.provider !== "google")
+    return res.status(403).json({ error: "กรุณาใช้บัญชี Google ที่ยืนยันแล้ว" });
+  if (!env.ADMIN_USER_ID)
+    return res.status(403).json({
+      error:
+        "เข้าสู่ระบบแล้ว รอตั้งค่า ADMIN_USER_ID ใน API · รหัสบัญชีลงท้าย " +
+        user.id.slice(-8),
+    });
+  if (user.id !== env.ADMIN_USER_ID)
+    return res.status(403).json({ error: "บัญชีนี้ไม่มีสิทธิ์จัดการเว็บไซต์" });
   next();
 });
-app.get("/admin/site", async (_, res) => res.json(await read(true)));
-app.put("/admin/site", async (req, res) => {
-  const check = schema.safeParse(req.body);
-  if (!check.success)
+app.get("/admin/site", async (_, res) =>
+  res.json(await media.present(await read(true))),
+);
+// Validate one intent, then persist only the rows it changes under a revision lock.
+app.patch("/admin/site", async (req, res) => {
+  const checked = change.safeParse(media.normalize(req.body));
+  if (!checked.success)
     return res.status(422).json({
-      error: check.error.issues
+      error: checked.error.issues
         .map((i) => i.path.join(".") + " " + i.message)
         .join(", "),
     });
-  const { revision, entries, ...settings } = check.data;
-  const rows = entries.map(({ id, kind, published, ...content }, position) => {
-    for (const l of ["th", "en"] as const)
-      content.body[l] = clean(content.body[l]);
-    return { id, kind, published, content, position, portfolioId: 1 };
-  });
-  const ok = await db.$transaction(async (tx) => {
-    if (!revision) await tx.portfolio.create({ data: { id: 1, settings } });
-    else if (
-      !(
-        await tx.portfolio.updateMany({
-          where: { id: 1, revision },
-          data: { revision: { increment: 1 }, settings },
-        })
-      ).count
-    )
-      return false;
-    await tx.entry.deleteMany({ where: { portfolioId: 1 } });
-    if (rows.length) await tx.entry.createMany({ data: rows });
-    return true;
-  });
-  if (!ok) return res.status(409).json({ error: "ข้อมูลเปลี่ยนแล้ว กรุณาโหลดใหม่" });
-  res.json(await read(true));
-});
-const filePattern = /^[a-f0-9-]{36}\.(png|jpg|webp|pdf)$/;
-function publicURL(name: string) {
-  return demo
-    ? "http://localhost:3002/media/" + name
-    : bucket!.getPublicUrl(name).data.publicUrl;
-}
-app.get("/admin/media", async (req, res) => {
-  const offset = Math.max(
-    0,
-    Number.parseInt(String(req.query.offset), 10) || 0,
-  );
-  let names: string[];
-  if (demo) {
-    await fs.mkdir(".local", { recursive: true });
-    names = (await fs.readdir(".local")).sort().slice(offset, offset + 50);
-  } else {
-    if (!bucket) return res.sendStatus(503);
-    const { data, error } = await bucket.list("", {
-      limit: 50,
-      offset,
-      sortBy: { column: "created_at", order: "desc" },
+  const command = checked.data;
+  const previous = await read(true);
+  if (req.body.revision !== previous.revision)
+    return res.status(409).json({ error: "มีการแก้ไขจากอีกหน้าต่าง กรุณาโหลดใหม่" });
+  const { revision, entries: original, ...config } = previous;
+  const entries = [...original];
+  const timestamp = new Date().toISOString();
+  let settings = config;
+  const bad = (error: string) => res.status(422).json({ error });
+  if (command.action === "settings") {
+    settings = command.settings;
+    const assignments = new Map(
+      command.assignments.map((a) => [a.id, a.category]),
+    );
+    entries.forEach((x, i) => {
+      const category = assignments.get(x.id);
+      if (category !== undefined && category !== x.category)
+        entries[i] = { ...x, category, updatedAt: timestamp };
     });
-    if (error) throw error;
-    names = data.map((f) => f.name);
+  } else if (command.action === "order") {
+    const byId = new Map(entries.map((x) => [x.id, x]));
+    if (
+      new Set(command.ids).size !== entries.length ||
+      command.ids.length !== entries.length ||
+      command.ids.some((id) => !byId.has(id))
+    )
+      return bad("ลำดับไม่ถูกต้อง");
+    command.ids.forEach((id, i) => (entries[i] = byId.get(id)!));
+  } else if (command.action === "purge") {
+    const index = entries.findIndex((x) => x.id === command.id && x.trashed);
+    if (index < 0) return bad("ต้องย้ายไปถังขยะก่อน");
+    entries.splice(index, 1);
+    entries.forEach((x, i) => {
+      if (x.related.includes(command.id))
+        entries[i] = {
+          ...x,
+          related: x.related.filter((id) => id !== command.id),
+        };
+    });
+  } else {
+    const { action, item } = command;
+    const index = entries.findIndex((x) => x.id === item.id);
+    const old = entries[index];
+    if (old && old.kind !== item.kind) return bad("ประเภทไม่ตรงกัน");
+    if (action === "draft" && old?.published)
+      return bad("ไม่สามารถบันทึกทับรายการที่เผยแพร่แล้วโดยอัตโนมัติ");
+    if (old?.trashed && action !== "restore") return bad("กู้คืนรายการก่อนแก้ไข");
+    let value: Entry;
+    if (action === "draft" || action === "publish") {
+      value = { ...item, trashed: false, published: action === "publish" };
+      if (value.published && !value.title.th.trim() && !value.title.en.trim())
+        return bad("กรุณากรอกชื่อเรื่องก่อนเผยแพร่");
+      for (const lang of ["th", "en"] as const)
+        value.body[lang] = clean(value.body[lang]);
+    } else {
+      if (!old) return bad("ไม่พบรายการ");
+      value =
+        action === "feature"
+          ? { ...old, featured: !old.featured }
+          : { ...old, published: false, trashed: action === "trash" };
+    }
+    value.updatedAt = timestamp;
+    if (old) entries[index] = value;
+    else entries.push(value);
   }
-  res.json({
-    more: names.length === 50,
-    files: names
-      .filter((n) => filePattern.test(n))
-      .map((name) => ({ name, url: publicURL(name) })),
+  const result = await commitSite(db, previous, {
+    revision: revision + 1,
+    entries,
+    ...settings,
   });
+  if (!result)
+    return res.status(409).json({ error: "ข้อมูลเปลี่ยนแล้ว กรุณาโหลดใหม่" });
+  res.json(await media.present(result));
 });
-app.delete("/admin/media/:name", async (req, res) => {
-  const name = req.params.name;
-  if (!filePattern.test(name)) return res.sendStatus(400);
-  if (JSON.stringify(await read(true)).includes(publicURL(name)))
-    return res.status(409).json({ error: "ไฟล์นี้ยังถูกใช้งานอยู่" });
-  if (demo) await fs.unlink(".local/" + name);
-  else {
-    if (!bucket) return res.sendStatus(503);
-    const { error } = await bucket.remove([name]);
-    if (error) throw error;
-  }
-  res.sendStatus(204);
-});
-const formats: Record<string, string> = {
-  "image/png": "png",
-  "image/jpeg": "jpg",
-  "image/webp": "webp",
-  "application/pdf": "pdf",
-};
+app.use("/admin", media.router);
 if (demo)
   app.use(
     "/media",
@@ -230,45 +231,11 @@ if (demo)
       setHeaders: (r) => r.setHeader("X-Content-Type-Options", "nosniff"),
     }),
   );
-app.post("/admin/upload", async (req, res) => {
-  const ext = formats[req.body?.type];
-  if (
-    !Object.hasOwn(formats, req.body?.type) ||
-    !Number.isInteger(req.body.size) ||
-    req.body.size < 1 ||
-    req.body.size > 10000000
-  )
-    return res.status(422).json({ error: "PNG, JPEG, WebP or PDF ≤ 10 MB" });
-  const path = randomUUID() + "." + ext;
-  if (demo)
-    return res.json({ url: "http://localhost:3002/media/" + path, path });
-  if (!bucket) return res.sendStatus(503);
-  const { data, error } = await bucket.createSignedUploadUrl(path);
-  if (error) throw error;
-  res.json({
-    path,
-    token: data.token,
-    url: bucket.getPublicUrl(path).data.publicUrl,
-  });
-});
-if (demo)
-  app.put(
-    "/admin/local/:path",
-    express.raw({ type: Object.keys(formats), limit: 10000000 }),
-    async (req, res) => {
-      const path = String(req.params.path);
-      if (
-        !/^[a-f0-9-]{36}\.(png|jpg|webp|pdf)$/.test(path) ||
-        !Buffer.isBuffer(req.body) ||
-        !path.endsWith("." + formats[req.get("content-type") || ""])
-      )
-        return res.sendStatus(400);
-      await fs.mkdir(".local", { recursive: true });
-      await fs.writeFile(".local/" + path, req.body, { flag: "wx" });
-      res.sendStatus(201);
-    },
-  );
 app.use(((err, req, res, next) => {
+  if (err.code === "P2003")
+    return res
+      .status(409)
+      .json({ error: "กรุณาตรวจสอบรายการที่เชื่อมโยงหรือไฟล์ที่ยังใช้งานอยู่" });
   const status = err.code === "P2002" ? 409 : err.status || 500;
   console.error("API error", err.code || status);
   res.status(status).json({

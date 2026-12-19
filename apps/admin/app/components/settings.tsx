@@ -1,43 +1,10 @@
+import { ImagePicker } from "../media";
+import { assetUrl } from "../client";
 import { useState } from "react";
-import { labels, type Site } from "../../../../shared/model";
-import {
-  Languages,
-  Order,
-  Field,
-  type LanguageProps,
-  type Update,
-} from "./controls";
+import { type Site } from "../../../../shared/model";
+import { Languages, Field, type LanguageProps, type Update } from "./controls";
 import { Upload } from "../editor";
 type Props = { site: Site; update: Update };
-export function LayoutForm({ site: { sections }, update }: Props) {
-  return (
-    <>
-      <p>เรียงลำดับจากบนลงล่าง และเลือกส่วนที่จะแสดงบนเว็บไซต์</p>
-      {sections.map((x) => (
-        <div className="card" key={x.key}>
-          <input
-            aria-label={labels[x.key][0]}
-            type="checkbox"
-            checked={x.visible}
-            onChange={() =>
-              update(
-                (s) =>
-                  (s.sections.find((a) => a.key === x.key)!.visible =
-                    !x.visible),
-              )
-            }
-          />
-          <b>{labels[x.key][0]}</b>
-          <Order
-            x={x}
-            list={sections}
-            change={(a) => update((s) => (s.sections = a))}
-          />
-        </div>
-      ))}
-    </>
-  );
-}
 export function ProfileForm({
   site: { profile: p },
   update,
@@ -55,7 +22,21 @@ export function ProfileForm({
             set={(v) => update((s) => (s.profile[k] = v))}
           />
           {k === "photo" && (
-            <Upload onFile={(url) => update((s) => (s.profile.photo = url))} />
+            <div className="row photo-picker">
+              <img
+                width={90}
+                height={90}
+                src={assetUrl(p.photo || "/profile.webp")}
+                alt="รูปโปรไฟล์"
+              />
+              <Upload
+                folder="profile"
+                onFile={(url) => update((s) => (s.profile.photo = url))}
+              />
+              <ImagePicker
+                pick={(url) => update((s) => (s.profile.photo = url))}
+              />
+            </div>
           )}
         </div>
       ))}

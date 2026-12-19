@@ -268,62 +268,6 @@ p {
   left: 102%;
   top: 76%;
 }
-.ape {
-  position: absolute;
-  top: -3%;
-  left: 90%;
-  height: 59%;
-  aspect-ratio: 0.5;
-  transition:
-    top 1s steps(12),
-    left 1s steps(12);
-  transform-origin: 18% 3%;
-  animation: sway 3.2s steps(12) infinite alternate;
-}
-.ape img {
-  height: 100%;
-  position: absolute;
-  top: 0;
-  pointer-events: none;
-}
-.ape img + img {
-  display: none;
-}
-.ape.moving img:first-child {
-  display: none;
-}
-.ape.moving img + img {
-  display: block;
-  height: 82%;
-  transform: scaleX(-1);
-  left: 0;
-  animation: bob 0.26s steps(3) infinite alternate;
-}
-.pos1 {
-  top: 38%;
-  left: 96%;
-}
-.pos2 {
-  left: 20%;
-  top: -3%;
-}
-.pos3 {
-  left: -4%;
-  top: 28%;
-}
-@keyframes sway {
-  from {
-    rotate: -5deg;
-  }
-  to {
-    rotate: 6deg;
-  }
-}
-@keyframes bob {
-  to {
-    translate: 0 -8%;
-  }
-}
 section {
   margin-bottom: 84px;
 }
@@ -626,9 +570,6 @@ article div a:not(.btn) {
   .wrap {
     max-width: 530px;
   }
-  .ape.pos1 {
-    left: 94%;
-  }
   article h1 {
     font-size: 34px;
   }
@@ -653,35 +594,7 @@ body {
   height: 1.28em;
   flex-shrink: 0;
 }
-.ape.pos1 {
-  left: 91%;
-}
-.ape.moving img + img {
-  left: -22%;
-}
-@media (max-width: 1050px) {
-  .ape {
-    height: 51%;
-    left: 87%;
-  }
-  .ape.pos1 {
-    left: 88%;
-  }
-  .ape.pos2 {
-    left: 21%;
-  }
-  .ape.pos3 {
-    left: -3%;
-  }
-}
 @media (max-width: 760px) {
-  .ape {
-    height: 49%;
-    left: 88%;
-  }
-  .ape.pos1 {
-    left: 88%;
-  }
   .portrait {
     width: 86%;
   }

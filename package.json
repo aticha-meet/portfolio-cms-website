@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "turbo run dev",
+    "dev:supabase": "turbo run dev:supabase",
+    "cloud:check": "pnpm --filter api cloud:check",
     "build": "turbo run build",
     "generate": "pnpm --filter api generate",
     "check": "turbo run check"

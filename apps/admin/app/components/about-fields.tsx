@@ -1,3 +1,4 @@
+import { ImagePicker } from "../media";
 import { Upload } from "../editor";
 import { Field, Order, type Update } from "./controls";
 import type { Site } from "../../../../shared/model";
@@ -9,7 +10,7 @@ export function AboutFields({
   profile: Site["profile"];
   update: Update;
 }) {
-  const { skills, aboutPhoto } = profile;
+  const { aboutPhoto } = profile;
   const src = aboutPhoto || profile.photo || "/profile.webp";
   function setPhoto(url: string) {
     update((s) => (s.profile.aboutPhoto = url));
@@ -30,7 +31,8 @@ export function AboutFields({
           }
           alt="ตัวอย่างรูปเกี่ยวกับฉัน"
         />
-        <Upload onFile={setPhoto} />
+        <Upload folder="profile" onFile={setPhoto} />
+        <ImagePicker pick={setPhoto} />
         {aboutPhoto ? (
           <button onClick={() => setPhoto("")}>ใช้รูปโปรไฟล์แทน</button>
         ) : (
@@ -38,7 +40,18 @@ export function AboutFields({
         )}
       </div>
       <Field name="URL รูปเกี่ยวกับฉัน" value={aboutPhoto} set={setPhoto} />
-      <h3>Tech Stack</h3>
+    </>
+  );
+}
+export function Skills({
+  profile: { skills },
+  update,
+}: {
+  profile: Site["profile"];
+  update: Update;
+}) {
+  return (
+    <>
       <p>ตั้งชื่อหมวดแล้วคั่นแต่ละเทคโนโลยีด้วยจุลภาค เช่น React, Next.js</p>
       {skills.map((group, i) => (
         <div className="skill-editor" key={i}>

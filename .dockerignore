@@ -2,6 +2,7 @@
 **/.next
 **/.env*
 **/.local
+**/.backups
 **/.turbo
 **/*.tsbuildinfo
 .git

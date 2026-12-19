@@ -1,3 +1,4 @@
+import { loadSite, commitSite } from "../src/repository";
 import "dotenv/config";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
@@ -14,9 +15,8 @@ if (
   throw new Error("Local demo database required");
 const db = new PrismaClient();
 async function seed() {
-  const row = await db.portfolio.findUnique({ where: { id: 1 } });
-  const { revision, entries, ...baseline } = sample;
-  const settings = (row?.settings ?? baseline) as typeof baseline;
+  const previous = (await loadSite(db)) ?? sample;
+  const settings = structuredClone(previous);
   const p = settings.profile;
   const before = JSON.stringify(p);
   const about = bi(
@@ -38,40 +38,16 @@ async function seed() {
       "Have a project in mind or want to swap ideas about the web, robotics or IoT? I’d love to hear from you.",
     );
   if (!p.email) p.email = "aticha@example.com";
-  schema.parse({ ...settings, revision, entries: [] });
+  schema.parse(settings);
   if (before === JSON.stringify(p))
     return console.log("Profile already populated");
-  if (row)
-    await db.portfolio.update({
-      where: { id: 1, revision: row.revision },
-      data: { settings, revision: { increment: 1 } },
-    });
-  else
-    await db.portfolio.create({
-      data: {
-        id: 1,
-        settings,
-        entries: {
-          create: entries.map(
-            ({ id, kind, published, ...content }, position) => ({
-              id,
-              kind,
-              published,
-              position,
-              content,
-            }),
-          ),
-        },
-      },
-    });
-  const stored = await db.portfolio.findUniqueOrThrow({
-    where: { id: 1 },
-    include: { _count: { select: { entries: true } } },
-  });
-  assert.deepEqual(stored.settings, settings);
+  settings.revision = previous.revision + 1;
+  assert(await commitSite(db, previous, settings));
+  const stored = await loadSite(db);
+  assert.deepEqual(stored?.profile, settings.profile);
   console.log({
-    revision: stored.revision,
-    entries: stored._count.entries,
+    revision: stored?.revision,
+    entries: stored?.entries.length,
     profileSaved: true,
   });
 }

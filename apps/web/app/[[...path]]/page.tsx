@@ -33,14 +33,17 @@ export async function generateMetadata(p: Props) {
       : section
         ? labels[section][Number(lang === "en")]
         : "",
-    site.profile.name,
+    site.preferences.siteTitle || site.profile.name,
     pick(site.profile.role, lang),
   ]
     .filter(Boolean)
     .join(" | ");
   return {
     title,
-    description: pick(item?.description || site.profile.bio, lang),
+    description: item
+      ? pick(item.description, lang)
+      : pick(site.preferences.description, lang) ||
+        pick(site.profile.bio, lang),
     icons: { icon: "/logo.png" },
   };
 }

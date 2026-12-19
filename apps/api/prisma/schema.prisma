@@ -1,24 +1,250 @@
 generator client {
- provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["relationJoins"]
 }
+
 datasource db {
- provider = "postgresql"
- url = env("DATABASE_URL")
- directUrl = env("DIRECT_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
-model Portfolio {
- id Int @id
- revision Int @default(1)
- settings Json
- entries Entry[]
+
+model SiteSettings {
+  id            Int        @id
+  revision      Int
+  hero          Boolean
+  animation     Boolean
+  siteTitle     String     @map("site_title")
+  descriptionTh String     @map("description_th")
+  descriptionEn String     @map("description_en")
+  profile       Profile?
+  sections      Section[]
+  categories    Category[]
+  entries       Entry[]
+
+  @@map("site_settings")
 }
+
+model Profile {
+  id            Int          @id
+  site          SiteSettings @relation(fields: [id], references: [id], onDelete: Cascade)
+  name          String
+  roleTh        String       @map("role_th")
+  roleEn        String       @map("role_en")
+  bioTh         String       @map("bio_th")
+  bioEn         String       @map("bio_en")
+  aboutTh       String       @map("about_th")
+  aboutEn       String       @map("about_en")
+  educationTh   String       @map("education_th")
+  educationEn   String       @map("education_en")
+  photo         String?
+  aboutPhoto    String?      @map("about_photo")
+  resumeTh      String?      @map("resume_th")
+  resumeEn      String?      @map("resume_en")
+  portrait      Media?       @relation("portrait", fields: [photo], references: [url], onDelete: Restrict)
+  aboutImage    Media?       @relation("about", fields: [aboutPhoto], references: [url], onDelete: Restrict)
+  resumeThai    Media?       @relation("thai", fields: [resumeTh], references: [url], onDelete: Restrict)
+  resumeEnglish Media?       @relation("english", fields: [resumeEn], references: [url], onDelete: Restrict)
+  contact       Contact?
+  timelines     Timeline[]
+  groups        SkillGroup[]
+
+  @@index([photo])
+  @@index([aboutPhoto])
+  @@index([resumeTh])
+  @@index([resumeEn])
+  @@map("profiles")
+}
+
+model Contact {
+  profileId Int     @id @map("profile_id")
+  profile   Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  email     String
+  github    String
+  social    String
+  messageTh String  @map("message_th")
+  messageEn String  @map("message_en")
+
+  @@map("contacts")
+}
+
+model Timeline {
+  id            String  @id @db.Uuid
+  profileId     Int     @map("profile_id")
+  profile       Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  position      Int
+  kind          String
+  periodTh      String  @map("period_th")
+  periodEn      String  @map("period_en")
+  titleTh       String  @map("title_th")
+  titleEn       String  @map("title_en")
+  orgTh         String  @map("org_th")
+  orgEn         String  @map("org_en")
+  descriptionTh String  @map("description_th")
+  descriptionEn String  @map("description_en")
+
+  @@index([profileId, position])
+  @@map("timelines")
+}
+
+model SkillGroup {
+  name      String  @id
+  profileId Int     @map("profile_id")
+  profile   Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  position  Int
+  skills    Skill[]
+
+  @@index([profileId, position])
+  @@map("skill_groups")
+}
+
+model Skill {
+  name      String       @id
+  groupName String?      @map("group_name")
+  group     SkillGroup?  @relation(fields: [groupName], references: [name], onDelete: SetNull)
+  position  Int
+  entries   EntrySkill[]
+
+  @@index([groupName, position])
+  @@map("skills")
+}
+
+model Category {
+  name     String       @id
+  siteId   Int          @map("site_id")
+  site     SiteSettings @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  position Int
+  entries  Entry[]
+
+  @@index([siteId, position])
+  @@map("categories")
+}
+
 model Entry {
- id String @id
- kind String
- published Boolean
- position Int
- content Json
- portfolioId Int
- portfolio Portfolio @relation(fields:[portfolioId],references:[id])
- @@index([portfolioId,published,position])
+  id           String             @id
+  siteId       Int                @map("site_id")
+  site         SiteSettings       @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  kind         String
+  published    Boolean
+  featured     Boolean
+  trashed      Boolean            @default(false)
+  position     Int
+  updatedAt    DateTime?          @map("updated_at") @db.Timestamptz(3)
+  github       String
+  demo         String
+  category     String?
+  categoryRef  Category?          @relation(fields: [category], references: [name], onDelete: Restrict)
+  translations EntryTranslation[]
+  tags         EntryTag[]
+  skills       EntrySkill[]
+  media        EntryMedia[]
+  related      EntryRelation[]    @relation("source")
+  referencedBy EntryRelation[]    @relation("target")
+
+  @@index([siteId, published, trashed, position])
+  @@index([kind, position])
+  @@index([category])
+  @@map("entries")
+}
+
+model EntryTranslation {
+  entryId     String @map("entry_id")
+  entry       Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  lang        String
+  title       String
+  org         String
+  period      String
+  description String
+  body        String
+
+  @@id([entryId, lang])
+  @@map("entry_translations")
+}
+
+model Tag {
+  name    String     @id
+  entries EntryTag[]
+
+  @@map("tags")
+}
+
+model EntryTag {
+  entryId  String @map("entry_id")
+  entry    Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  name     String
+  tag      Tag    @relation(fields: [name], references: [name], onDelete: Restrict)
+  position Int
+
+  @@id([entryId, name])
+  @@index([name])
+  @@map("entry_tags")
+}
+
+model EntrySkill {
+  entryId  String @map("entry_id")
+  entry    Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  name     String
+  skill    Skill  @relation(fields: [name], references: [name], onDelete: Restrict)
+  position Int
+
+  @@id([entryId, name])
+  @@index([name])
+  @@map("entry_skills")
+}
+
+model EntryRelation {
+  entryId   String @map("entry_id")
+  relatedId String @map("related_id")
+  position  Int
+  entry     Entry  @relation("source", fields: [entryId], references: [id], onDelete: Cascade)
+  target    Entry  @relation("target", fields: [relatedId], references: [id], onDelete: Cascade)
+
+  @@id([entryId, relatedId])
+  @@index([relatedId])
+  @@map("entry_relations")
+}
+
+model Media {
+  id             String       @id @default(uuid()) @db.Uuid
+  url            String       @unique
+  path           String?      @unique
+  name           String
+  mime           String?
+  size           Int?
+  width          Int?
+  height         Int?
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  entries        EntryMedia[]
+  portraits      Profile[]    @relation("portrait")
+  aboutImages    Profile[]    @relation("about")
+  thaiResumes    Profile[]    @relation("thai")
+  englishResumes Profile[]    @relation("english")
+
+  @@index([createdAt])
+  @@map("media")
+}
+
+model EntryMedia {
+  entryId  String @map("entry_id")
+  entry    Entry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  url      String
+  file     Media  @relation(fields: [url], references: [url], onDelete: Restrict)
+  role     String
+  position Int
+
+  @@id([entryId, role, position])
+  @@index([url])
+  @@map("entry_media")
+}
+
+model Section {
+  key       String       @id
+  siteId    Int          @map("site_id")
+  site      SiteSettings @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  position  Int
+  visible   Boolean
+  itemLimit Int?         @map("item_limit")
+
+  @@index([siteId, position])
+  @@map("sections")
 }

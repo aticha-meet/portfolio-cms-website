@@ -1,0 +1,104 @@
+.companion {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: 50px;
+  height: 100px;
+  opacity: 0;
+}
+.companion[data-perch-key] {
+  opacity: 1;
+}
+.companion:disabled {
+  pointer-events: none;
+}
+.companion span {
+  position: absolute;
+  width: 100px;
+  height: 100px;
+  background: url("/perches.webp") left top/200% 200% no-repeat;
+  pointer-events: none;
+}
+.companion[data-pose="hang"] span {
+  width: 50px;
+  background: url("/hang.png") center/contain no-repeat;
+  transform-origin: 18% 3%;
+  animation: monkey-swing 3s steps(14) infinite alternate;
+}
+.companion[data-pose="climb"] span {
+  background: url("/climb.png") center/contain no-repeat;
+  animation: monkey-climb 0.36s steps(5) infinite alternate;
+  transform-origin: 80% 10%;
+}
+.companion[data-pose="sit"] span {
+  animation: monkey-rest 1.8s steps(5) infinite alternate;
+}
+.companion[data-pose="trophy"] span {
+  background-position: right top;
+  animation: monkey-cheer 2.8s steps(9) infinite;
+}
+.companion[data-pose="wave"] span {
+  background-position: left bottom;
+  animation: monkey-wave 2.6s steps(1) infinite;
+}
+@keyframes monkey-swing {
+  from {
+    rotate: -5deg;
+  }
+  to {
+    rotate: 5deg;
+  }
+}
+@keyframes monkey-climb {
+  from {
+    rotate: -4deg;
+  }
+  to {
+    rotate: 3deg;
+    translate: 0 -5px;
+  }
+}
+@keyframes monkey-rest {
+  to {
+    translate: 0 -3px;
+  }
+}
+@keyframes monkey-cheer {
+  0%,
+  12%,
+  24%,
+  100% {
+    translate: 0 0;
+  }
+  6%,
+  18% {
+    translate: 0 -9px;
+  }
+}
+@keyframes monkey-wave {
+  0%,
+  20%,
+  40%,
+  60% {
+    background-position: left bottom;
+  }
+  10%,
+  30%,
+  50% {
+    background-position: right bottom;
+  }
+}
+@media (max-width: 1050px) {
+  main:has(.companion) .experience {
+    margin-left: 35px;
+  }
+}
+@media (max-width: 760px) {
+  main:has(.companion) :is(#projects, #activities, #contact) .heading {
+    margin-bottom: 50px;
+  }
+  main:has(.companion) :is(.projects, .activities) {
+    row-gap: 50px;
+  }
+}

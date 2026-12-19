@@ -38,7 +38,7 @@ export function Contact({ profile, lang }: { profile: Profile; lang: Lang }) {
   const { t, tr } = locale(lang);
   const { email, github, social, contactMessage } = profile;
   return (
-    <div className="postcard">
+    <div className="postcard" data-perch="contact">
       <div className="invitation">
         <h3>
           {t("มาคุยกันครับ", "Let’s talk")}

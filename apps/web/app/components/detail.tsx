@@ -18,7 +18,7 @@ export function Detail({
       <b className="tech">
         {[tr(item.org), tr(item.period)].filter(Boolean).join(" · ")}
       </b>
-      <Tags value={item.tags} />
+      <Tags value={[...(item.technologies ?? []), item.tags].join(",")} />
       <p>{tr(item.description)}</p>
       {item.cover && <img src={item.cover} alt="" />}
       <div dangerouslySetInnerHTML={{ __html: tr(item.body) }} />

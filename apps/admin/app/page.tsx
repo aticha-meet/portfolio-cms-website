@@ -1,140 +1,250 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { api, auth, demo, message } from "./client";
+import { Sidebar, tabs, groups, Login } from "./components/navigation";
+import { Dashboard } from "./components/dashboard";
+import { EntryList } from "./components/list";
+import { EntryForm } from "./components/entries";
 import { Media } from "./media";
-import { Sidebar, tabs, Login } from "./components/navigation";
-import { EntryList, EntryForm } from "./components/entries";
 import {
-  LayoutForm,
   ProfileForm,
   CategoriesForm,
   ContactForm,
 } from "./components/settings";
 import { TimelineForm } from "./components/timeline";
-import type { Lang, Site, Entry } from "../../../shared/model";
+import { Skills } from "./components/about-fields";
+import { LayoutForm, General } from "./components/layout-manager";
+import type { Site, Entry, Lang } from "../../../shared/model";
+import type { Change } from "../../../shared/changes";
+import { blank } from "../../../shared/model";
+
+function route() {
+  const [, key, id] = location.pathname.split("/");
+  return {
+    tab: Object.hasOwn(tabs, key) ? key : "dashboard",
+    id: groups.some((k) => k === key) ? id || "" : "",
+  };
+}
 export default function Admin() {
   const [site, replace] = useState<Site>(),
-    [tab, go] = useState("layout"),
+    [working, setWorking] = useState<Site>(),
+    [{ tab, id }, navigate] = useState({ tab: "dashboard", id: "" }),
     [lang, setLang] = useState<Lang>("th"),
-    [id, select] = useState(""),
     [notice, tell] = useState(""),
-    [dirty, mark] = useState(false),
-    [busy, wait] = useState(false);
+    [busy, wait] = useState(false),
+    [dirty, mark] = useState(false);
+  const [editorKey, nextEditor] = useState(0);
+  const pending = useRef(false),
+    saved = useRef<Site | undefined>(undefined);
   useEffect(() => {
+    navigate(route());
+    let mounted = true,
+      account = "",
+      generation = 0;
     async function load() {
+      const seq = ++generation;
       try {
-        const { data } = await api.get("/site");
-        replace(data);
-        tell("");
+        const { data } = await api.get<Site>("/site");
+        if (mounted && seq === generation) {
+          saved.current = data;
+          replace(data);
+          tell("");
+        }
       } catch (e) {
-        tell(message(e));
+        if (mounted) tell(message(e));
       }
     }
     if (demo) void load();
-    else if (auth) {
-      const { data } = auth.auth.onAuthStateChange((event, s) => {
-        if (!s) replace(undefined);
-        else if (event === "INITIAL_SESSION" || event === "SIGNED_IN")
-          setTimeout(
-            () =>
-              replace((old) => {
-                if (!old) void load();
-                return old;
-              }),
-            0,
-          );
-      });
-      return () => data.subscription.unsubscribe();
-    }
+    const listener = auth?.auth.onAuthStateChange((event, session) => {
+      if (!session) {
+        generation++;
+        account = "";
+        saved.current = undefined;
+        replace(undefined);
+        setWorking(undefined);
+        mark(false);
+      } else if (account !== session.user.id) {
+        account = session.user.id;
+        queueMicrotask(load);
+      }
+    });
+    return () => {
+      mounted = false;
+      listener?.data.subscription.unsubscribe();
+    };
   }, []);
+  const transition = useCallback(
+    (next: { tab: string; id: string }) => {
+      if (
+        pending.current ||
+        (dirty && !confirm("ออกจากหน้านี้และทิ้งการเปลี่ยนแปลงที่ยังไม่บันทึก?"))
+      )
+        return false;
+      setWorking(undefined);
+      mark(false);
+      tell("");
+      nextEditor((n) => n + 1);
+      navigate(next);
+      window.scrollTo(0, 0);
+      return true;
+    },
+    [dirty],
+  );
+  const path = (tab: string, id: string) =>
+    "/" + (tab === "dashboard" ? "" : tab) + (id ? "/" + id : "");
+  function go(tab: string, id = "") {
+    if (transition({ tab, id })) history.pushState(null, "", path(tab, id));
+  }
   useEffect(() => {
+    const pop = () => {
+      if (!transition(route())) history.pushState(null, "", path(tab, id));
+    };
     function warn(e: BeforeUnloadEvent) {
-      if (dirty) e.preventDefault();
+      if (dirty || pending.current) e.preventDefault();
     }
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+    window.addEventListener("popstate", pop);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      window.removeEventListener("popstate", pop);
+    };
+  }, [tab, id, dirty, transition]);
 
+  const commit = useCallback(async (change: Change) => {
+    if (!saved.current || pending.current) return false;
+    pending.current = true;
+    wait(true);
+    tell("");
+    try {
+      const { data } = await api.patch<Site>("/site", {
+        ...change,
+        revision: saved.current.revision,
+      });
+      saved.current = data;
+      replace(data);
+      tell("บันทึกแล้ว");
+      return true;
+    } catch (e) {
+      tell(message(e));
+      return false;
+    } finally {
+      pending.current = false;
+      wait(false);
+    }
+  }, []);
+  const confirmId = useCallback((key: string, itemId: string) => {
+    history.replaceState(null, "", path(key, itemId));
+    navigate({ tab: key, id: itemId });
+  }, []);
+  useEffect(() => {
+    if (notice !== "บันทึกแล้ว") return;
+    const timer = setTimeout(() => tell(""), 2400);
+    return () => clearTimeout(timer);
+  }, [notice]);
   if (!site) return <Login notice={notice} tell={tell} />;
-  const current = site.entries.find((e) => e.id === id);
+  const value = working || site;
   function update(fn: (s: Site) => void) {
-    replace((s) => {
-      const next = structuredClone(s!);
-      fn(next);
-      return next;
+    setWorking((s) => {
+      const copy = structuredClone(s || site!);
+      fn(copy);
+      return copy;
     });
     mark(true);
     tell("");
   }
-
   async function save() {
-    wait(true);
-    try {
-      const { data } = await api.put("/site", site);
-      replace(data);
+    const { entries, revision, ...settings } = value;
+    const assignments = entries
+      .filter((x, i) => x.category !== site!.entries[i]?.category)
+      .map(({ id, category }) => ({ id, category }));
+    if (await commit({ action: "settings", settings, assignments })) {
+      setWorking(undefined);
       mark(false);
-      tell("บันทึกแล้ว");
-    } catch (e) {
-      tell(message(e));
-    } finally {
-      wait(false);
     }
   }
-
-  const props = { site, update },
+  const props = { site: value, update },
     language = { lang, setLang };
-  return (
-    <main>
-      <Sidebar
-        tab={tab}
-        go={(k) => {
-          select("");
-          go(k);
-        }}
-      />
-      <div className="panel">
-        <header>
-          <h1>{tabs[tab]}</h1>
-          <span role="status">{notice || (dirty ? "ยังไม่ได้บันทึก" : "")}</span>
-          <button className="save" disabled={busy || !dirty} onClick={save}>
-            {busy ? "กำลังบันทึก" : "บันทึกทั้งหมด"}
+  const current =
+    id === "new"
+      ? blank(tab as Entry["kind"], "new")
+      : site.entries.find((e) => e.id === id && e.kind === tab && !e.trashed);
+  function content() {
+    if (tab === "dashboard") return <Dashboard site={site!} go={go} />;
+    if (tab === "media") return <Media site={site!} />;
+    if (id)
+      return current ? (
+        <EntryForm
+          key={editorKey}
+          initial={current}
+          site={site!}
+          mark={mark}
+          busy={busy}
+          commit={commit}
+          confirmId={confirmId}
+          go={go}
+          {...language}
+        />
+      ) : (
+        <button onClick={() => go(tab)}>ไม่พบรายการ · กลับไปที่รายการ</button>
+      );
+    if (["all", "drafts", "trash", ...groups].includes(tab))
+      return (
+        <EntryList
+          key={tab}
+          tab={tab}
+          site={site!}
+          go={go}
+          commit={commit}
+          busy={busy}
+        />
+      );
+    return (
+      <>
+        <div className="page-actions">
+          <h2>{tabs[tab]}</h2>
+          <button className="primary" disabled={!dirty || busy} onClick={save}>
+            บันทึกการเปลี่ยนแปลง
           </button>
-        </header>
-        <fieldset disabled={busy}>
-          {tab === "media" ? (
-            <Media dirty={dirty} />
+        </div>
+        <fieldset
+          disabled={busy}
+          className={tab === "layout" ? "layout-form" : "box form"}
+        >
+          {tab === "layout" ? (
+            <LayoutForm {...props} />
           ) : tab === "profile" ? (
             <ProfileForm {...props} {...language} />
           ) : tab === "contact" ? (
             <ContactForm {...props} {...language} />
-          ) : tab === "layout" ? (
-            <LayoutForm {...props} />
-          ) : tab === "categories" ? (
-            <CategoriesForm {...props} />
           ) : tab === "about" ? (
             <TimelineForm
-              profile={site.profile}
+              profile={value.profile}
               update={update}
               {...language}
             />
-          ) : current ? (
-            <EntryForm
-              key={id}
-              current={current}
-              select={select}
-              {...props}
-              {...language}
-            />
+          ) : tab === "skills" ? (
+            <Skills profile={value.profile} update={update} />
+          ) : tab === "categories" ? (
+            <CategoriesForm {...props} />
           ) : (
-            <EntryList
-              {...props}
-              select={select}
-              lang={lang}
-              tab={tab as Entry["kind"]}
-            />
+            <General {...props} {...language} />
           )}
         </fieldset>
-      </div>
-    </main>
+      </>
+    );
+  }
+  return (
+    <Sidebar tab={tab} go={go} name={site.profile.name}>
+      {notice && (
+        <button
+          className={"toast " + (notice === "บันทึกแล้ว" ? "" : "error")}
+          role="status"
+          onClick={() => tell("")}
+        >
+          {notice} ×
+        </button>
+      )}
+      <div key={tab + (id ? "editing" : "")}>{content()}</div>
+    </Sidebar>
   );
 }

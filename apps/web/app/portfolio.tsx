@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import type { Site, Section, Entry, Lang } from "../../../shared/model";
-import PixelIcon from "./icon-set";
+import PixelIcon from "../../../shared/icon-set";
 import { locale } from "./components/locale";
 import { Header } from "./components/header";
 import { Hero, About } from "./components/profile";
@@ -67,11 +67,14 @@ export default function Portfolio({
       />
       <main className="wrap">
         {!section ? (
-          <Hero
-            profile={site.profile}
-            lang={lang}
-            projects={visible.some((s) => s.key === "projects")}
-          />
+          site.preferences.hero && (
+            <Hero
+              animation={site.preferences.animation}
+              profile={site.profile}
+              lang={lang}
+              projects={visible.some((s) => s.key === "projects")}
+            />
+          )
         ) : (
           <a
             className="back"
@@ -95,6 +98,7 @@ export default function Portfolio({
                   <Contact profile={site.profile} lang={lang} />
                 ) : (
                   <EntryList
+                    limit={site.preferences.limits[key]}
                     kind={key}
                     entries={site.entries.filter((x) => x.kind === key)}
                     expanded={!!section}

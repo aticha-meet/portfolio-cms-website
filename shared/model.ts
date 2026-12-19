@@ -47,7 +47,11 @@ const skills = z
     (groups) =>
       new Set(groups.map((g) => g.name.toLowerCase())).size === groups.length,
     "ชื่อหมวดซ้ำกัน",
-  );
+  )
+  .refine((groups) => {
+    const all = groups.flatMap((g) => g.items);
+    return all.length === new Set(all).size;
+  }, "แต่ละเทคโนโลยีอยู่ได้หนึ่งหมวด กรุณาตรวจสอบชื่อซ้ำ");
 const link = z.union([z.literal(""), z.url({ protocol: /^https?$/ })]);
 const asset = z.union([link, z.string().regex(/^\/(profile|[012])\.webp$/)]);
 const pair = z.object({ th: str, en: str });
@@ -68,25 +72,49 @@ const section = z.object({
   key: z.enum(["experience", "projects", "activities", "about", "contact"]),
   visible: z.boolean(),
 });
-const entry = z.object({
-  id: z.string().regex(/^[a-z0-9-]{1,80}$/),
-  kind: z.enum(["experience", "projects", "activities"]),
-  published: z.boolean(),
-  featured: z.boolean(),
-  title: pair.refine((p) => !!(p.th.trim() || p.en.trim())),
-  org: pair,
-  period: pair,
-  description: pair,
-  body: z.object({ th: z.string().max(120000), en: z.string().max(120000) }),
-  category: str,
-  tags: str,
-  cover: asset,
-  gallery: z.array(asset),
-  github: link,
-  demo: link,
-  related: z.array(str),
+export const entry = z
+  .object({
+    id: z.string().regex(/^[a-z0-9-]{1,80}$/),
+    kind: z.enum(["experience", "projects", "activities"]),
+    published: z.boolean(),
+    trashed: z.boolean().optional(),
+    updatedAt: z.string().datetime().optional(),
+    technologies: z.array(str).optional(),
+    featured: z.boolean(),
+    title: pair,
+    org: pair,
+    period: pair,
+    description: pair,
+    body: z.object({ th: z.string().max(120000), en: z.string().max(120000) }),
+    category: str,
+    tags: str,
+    cover: asset,
+    gallery: z.array(asset),
+    github: link,
+    demo: link,
+    related: z.array(str),
+  })
+  .refine(
+    (e) =>
+      !e.published ||
+      (!e.trashed && !!(e.title.th.trim() || e.title.en.trim())),
+    { message: "กรุณากรอกชื่อเรื่องก่อนเผยแพร่" },
+  );
+export const preferences = z.object({
+  hero: z.boolean().default(true),
+  animation: z.boolean().default(true),
+  limits: z
+    .object({
+      projects: z.number().int().min(1).max(24),
+      experience: z.number().int().min(1).max(24),
+      activities: z.number().int().min(1).max(24),
+    })
+    .default({ projects: 3, experience: 2, activities: 3 }),
+  siteTitle: z.string().max(120).default(""),
+  description: pair.default({ th: "", en: "" }),
 });
 export const schema = z.object({
+  preferences: preferences.default(() => preferences.parse({})),
   revision: z.number().int().nonnegative(),
   profile: z.object({
     name: str.min(1),
@@ -111,7 +139,9 @@ export const schema = z.object({
   entries: z
     .array(entry)
     .refine((a) => new Set(a.map((x) => x.id)).size === a.length),
-  categories: z.array(str),
+  categories: z
+    .array(str)
+    .refine((rows) => new Set(rows).size === rows.length, "ชื่อหมวดซ้ำกัน"),
 });
 export type Site = z.infer<typeof schema>;
 export type Entry = z.infer<typeof entry>;
@@ -136,6 +166,7 @@ export function blank(kind: Entry["kind"], id: string): Entry {
   };
 }
 export const sample: Site = {
+  preferences: preferences.parse({}),
   revision: 0,
   profile: {
     about: bi(),

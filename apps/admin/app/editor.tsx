@@ -1,14 +1,20 @@
-"use client";
+import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
+import { common, createLowlight } from "lowlight";
+import { ImagePicker } from "./media";
+
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import { useState } from "react";
 import { message, upload } from "./client";
+const lowlight = createLowlight(common);
 export function Upload({
   pdf = false,
+  folder = "gallery",
   onFile,
 }: {
   pdf?: boolean;
+  folder?: string;
   onFile: (s: string) => void;
 }) {
   const [busy, set] = useState(false);
@@ -22,7 +28,7 @@ export function Upload({
           : !["image/jpeg", "image/png", "image/webp"].includes(f.type)
       )
         throw Error("ชนิดไฟล์ไม่ถูกต้อง");
-      onFile(await upload(f));
+      onFile(await upload(f, folder));
     } catch (e) {
       alert(message(e));
     } finally {
@@ -65,10 +71,12 @@ export function Editor({
     editable: !readOnly,
     extensions: [
       StarterKit.configure({
+        codeBlock: false,
         heading: { levels: [2, 3, 4] },
         link: { openOnClick: false },
       }),
       Image,
+      CodeBlockLowlight.configure({ lowlight }),
     ],
     immediatelyRender: false,
     content: value,
@@ -79,6 +87,21 @@ export function Editor({
   return (
     <div className="editor">
       <div className="row">
+        <button
+          title="ย้อนกลับ"
+          onClick={() => editor.chain().focus().undo().run()}
+        >
+          ↶
+        </button>
+        <button
+          title="ทำซ้ำ"
+          onClick={() => editor.chain().focus().redo().run()}
+        >
+          ↷
+        </button>
+        <ImagePicker
+          pick={(src) => editor.chain().focus().setImage({ src }).run()}
+        />
         <button onClick={() => editor.chain().focus().toggleBold().run()}>
           <b>B</b>
         </button>

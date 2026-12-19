@@ -29,8 +29,8 @@ export function EntryCard({ entry: x, lang }: { entry: Entry; lang: Lang }) {
           <div>
             <strong>{tr(x.title)}</strong>
             {tr(x.description) || tr(x.org)}
-            {x.tags ? (
-              <Tags value={x.tags} />
+            {x.tags || x.technologies?.length ? (
+              <Tags value={[...(x.technologies ?? []), x.tags].join(",")} />
             ) : (
               <small className="tech">{tr(x.period)}</small>
             )}
@@ -45,11 +45,13 @@ export function EntryList({
   entries,
   lang,
   expanded: section,
+  limit,
 }: {
   kind: Entry["kind"];
   entries: Entry[];
   lang: Lang;
   expanded: boolean;
+  limit: number;
 }) {
   const [filter, choose] = useState("");
   const { t } = locale(lang);
@@ -57,9 +59,7 @@ export function EntryList({
   const categories = [...new Set(list.map((e) => e.category).filter(Boolean))];
   const shown = section
     ? list.filter((e) => !filter || filter === e.category)
-    : list
-        .sort((a, b) => +b.featured - +a.featured)
-        .slice(0, key === "experience" ? 2 : 3);
+    : list.sort((a, b) => +b.featured - +a.featured).slice(0, limit);
   return (
     <>
       {section && categories.length > 0 && (
@@ -75,7 +75,7 @@ export function EntryList({
           ))}
         </div>
       )}
-      <div className={key}>
+      <div className={key} data-perch={section ? undefined : key}>
         {shown.map((x) => (
           <EntryCard key={x.id} entry={x} lang={lang} />
         ))}

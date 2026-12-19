@@ -1,4 +1,4 @@
-import type { Section } from "../../../shared/model";
+import type { Section } from "./model";
 const icons = {
   experience: (
     <>

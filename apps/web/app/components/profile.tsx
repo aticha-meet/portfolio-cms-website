@@ -22,7 +22,8 @@ export function Hero({
   profile: p,
   lang,
   projects,
-}: { projects: boolean } & Props) {
+  animation,
+}: { projects: boolean; animation: boolean } & Props) {
   const { en, t, tr } = locale(lang);
   return (
     <div className="hero">
@@ -53,7 +54,7 @@ export function Hero({
           <GitHub url={p.github} />
         </div>
       </div>
-      <Portrait src={p.photo} en={en} />
+      <Portrait src={p.photo} en={en} animation={animation} />
     </div>
   );
 }
@@ -100,10 +101,15 @@ export function About({ profile: p, lang }: Props) {
               {tr(p.education)}
             </p>
           )}
-          <TechStack groups={p.skills} />
+          {p.skills.length > 0 && (
+            <div data-perch="about">
+              <TechStack groups={p.skills} />
+            </div>
+          )}
         </div>
         <img
           className="about-photo"
+          data-perch="photo"
           alt={p.name}
           src={p.aboutPhoto || p.photo || "/profile.webp"}
           loading="lazy"
