@@ -9,7 +9,7 @@
     "cloud:import": "node --env-file=.env.supabase --import tsx prisma/import-docker.ts",
     "cloud:check": "node --env-file=.env.supabase --import tsx prisma/check-cloud.ts",
     "build": "tsc -p tsconfig.build.json",
-    "vercel-build": "prisma generate && tsc --noEmit",
+    "vercel-build": "prisma generate && esbuild src/index.ts --bundle --platform=node --format=cjs --target=node24 --outfile=dist/index.cjs --external:@prisma/client --external:@supabase/supabase-js --external:express --external:cors --external:dotenv --external:zod",
     "generate": "prisma generate",
     "start": "tsx src/server.ts",
     "migrate": "prisma migrate deploy && tsx prisma/normalize.ts",
@@ -18,18 +18,20 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
-    "express": "5",
-    "cors": "latest",
-    "@supabase/supabase-js": "2.120.1",
     "@prisma/client": "6",
-    "prisma": "6",
-    "zod": "latest",
+    "@supabase/supabase-js": "2.120.1",
+    "@types/cors": "latest",
+    "@types/express": "latest",
+    "@types/sanitize-html": "latest",
+    "cors": "latest",
     "dotenv": "latest",
+    "express": "5",
+    "prisma": "6",
     "sanitize-html": "latest",
     "tsx": "latest",
-    "@types/express": "latest",
-    "@types/cors": "latest",
-    "@types/sanitize-html": "latest"
+    "zod": "latest"
   },
-  "devDependencies": {}
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
 }
