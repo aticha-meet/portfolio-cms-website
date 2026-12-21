@@ -328,12 +328,19 @@ hr {
 }
 .experience-period {
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
   align-items: center;
-  gap: 12px;
+  gap: 6px 12px;
 }
 .experience-period .company-logo {
-  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
-  padding: 3px;
+  width: auto;
+  max-width: 100%;
+  height: 52px;
+  padding: 0;
+  border-radius: 6px;
+  outline: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  outline-offset: -1px;
 }
 .experience-role,
 .role-title {
@@ -569,11 +576,11 @@ article div a:not(.btn) {
   .experience a:before {
     top: 4px;
   }
-  .experience a:has(.company-logo):before {
-    top: 12px;
+  .experience a:has(.company-logo)::before {
+    grid-row: 1 / 2;
+    top: calc(50% - 10px);
   }
   .experience-period .company-logo {
-    width: 44px;
     height: 44px;
   }
   .projects {
