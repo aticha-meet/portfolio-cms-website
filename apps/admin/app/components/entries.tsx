@@ -4,6 +4,7 @@ import { Languages, Field, type LanguageProps } from "./controls";
 import { Editor, Upload } from "../editor";
 import { ImagePicker } from "../media";
 import { Tags } from "../../../../shared/tags";
+import { CompanyLogo } from "../../../../shared/company-logo";
 import { TagField } from "./tags";
 import { Sortable } from "./sortable";
 import { assetUrl } from "../client";
@@ -152,7 +153,10 @@ export function EntryForm({
       {preview ? (
         <article className="box form">
           <Languages lang={lang} setLang={setLang} />
-          <h2>{tr(item.title)}</h2>
+          <div className="row">
+            <CompanyLogo item={item} resolve={assetUrl} />
+            <h2>{tr(item.title)}</h2>
+          </div>
           <small>
             {[tr(item.org), tr(item.period), item.category]
               .filter(Boolean)
@@ -238,6 +242,12 @@ export function EntryForm({
                 onChange={() => edit((e) => (e.featured = !e.featured))}
               />
             </label>
+            {item.kind === "experience" && (
+              <CompanyLogoField
+                item={item}
+                onChange={(url) => edit((e) => (e.companyLogo = url))}
+              />
+            )}
             {item.cover && <img src={assetUrl(item.cover)} alt="รูปปก" />}
             <Field
               name="รูปปก · URL"
@@ -317,5 +327,32 @@ export function EntryForm({
         </div>
       )}
     </>
+  );
+}
+
+function CompanyLogoField({
+  item,
+  onChange,
+}: {
+  item: Entry;
+  onChange: (url: string) => void;
+}) {
+  return (
+    <section className="company-logo-field">
+      <b>โลโก้บริษัท</b>
+      <small>แสดงข้างตำแหน่งงาน · แนะนำรูปสี่เหลี่ยมจัตุรัส</small>
+      {item.companyLogo && (
+        <div className="row">
+          <CompanyLogo item={item} resolve={assetUrl} size={64} />
+          <button className="bare delete" onClick={() => onChange("")}>
+            เอาโลโก้ออก
+          </button>
+        </div>
+      )}
+      <div className="row">
+        <Upload folder="experience" onFile={onChange} />
+        <ImagePicker pick={onChange} />
+      </div>
+    </section>
   );
 }

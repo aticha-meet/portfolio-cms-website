@@ -60,6 +60,31 @@ async function test() {
       previous = expected;
     }
     const id = randomUUID();
+    const internshipId = randomUUID();
+    await change((s) => {
+      s.entries.push({
+        ...blank("experience", internshipId),
+        title: bi("ฝึกงาน", "Intern"),
+        published: true,
+        cover: references[1],
+        companyLogo: references[2],
+      });
+    });
+    const internship = (await loadSite(tx, false))?.entries.find(
+      (e) => e.id === internshipId,
+    );
+    assert.equal(internship?.companyLogo, references[2]);
+    assert.equal(internship?.cover, references[1]);
+    await change((s) => {
+      s.entries.find((e) => e.id === internshipId)!.companyLogo = "";
+    });
+    assert.equal(
+      await tx.entryMedia.count({ where: { entryId: internshipId, role: "logo" } }),
+      0,
+    );
+    await change((s) => {
+      s.entries = s.entries.filter((e) => e.id !== internshipId);
+    });
     const category = "test-" + id;
     const visible = async () =>
       (await loadSite(tx, false))?.entries.some((e) => e.id === id);

@@ -323,7 +323,22 @@ hr {
   background: #94ec44;
   border-color: #1caa22;
 }
-.experience a div {
+.experience-role,
+.role-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+img.company-logo {
+  flex: none;
+  object-fit: contain;
+  padding: 5px;
+  border-radius: 10px;
+  background: #fff;
+  margin: 0;
+}
+.experience-role {
   padding: 11px 20px;
   background: var(--tint);
   border-radius: 9px;
@@ -459,7 +474,7 @@ article div a:not(.btn) {
   .experience a {
     grid-template-columns: 28% auto;
   }
-  .experience span {
+  .experience a > span {
     grid-column: 2;
   }
   .projects,
@@ -532,7 +547,7 @@ article div a:not(.btn) {
   .projects {
     grid-template-columns: 1fr;
   }
-  .experience span {
+  .experience a > span {
     grid-column: auto;
   }
   .experience a:before {
@@ -560,7 +575,7 @@ article div a:not(.btn) {
   .experience a {
     gap: 6px;
   }
-  .experience a div {
+  .experience-role {
     padding: 9px 12px;
   }
   .experience {

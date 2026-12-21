@@ -3,6 +3,7 @@ import { useState } from "react";
 import { locale } from "./locale";
 import type { Entry, Lang } from "../../../../shared/model";
 import { Tags } from "../../../../shared/tags";
+import { CompanyLogo } from "../../../../shared/company-logo";
 export function EntryCard({ entry: x, lang }: { entry: Entry; lang: Lang }) {
   const { tr, href } = locale(lang),
     key = x.kind;
@@ -11,9 +12,12 @@ export function EntryCard({ entry: x, lang }: { entry: Entry; lang: Lang }) {
       {key === "experience" ? (
         <>
           <time>{tr(x.period)}</time>
-          <div>
-            <strong>{tr(x.title)}</strong>
-            {tr(x.org)}
+          <div className="experience-role">
+            <CompanyLogo item={x} />
+            <span>
+              <strong>{tr(x.title)}</strong>
+              {tr(x.org)}
+            </span>
           </div>
           <span>{tr(x.description)}</span>
         </>

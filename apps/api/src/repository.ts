@@ -105,6 +105,7 @@ export async function loadSite(db: Tx, admin = true): Promise<Site | null> {
         technologies: names(e.skills),
         related: e.related.map((r) => r.relatedId),
         cover: e.media.find((m) => m.role === "cover")?.url ?? "",
+        companyLogo: e.media.find((m) => m.role === "logo")?.url ?? "",
         gallery: e.media.filter((m) => m.role === "gallery").map((m) => m.url),
       };
     }),
@@ -134,6 +135,7 @@ function filesOf(e: Entry) {
     urls.map((url, position) => ({ entryId: e.id, url, role, position }));
   return [
     ...links("cover", e.cover ? [e.cover] : []),
+    ...links("logo", e.companyLogo ? [e.companyLogo] : []),
     ...links("gallery", e.gallery),
     ...links("inline", [...inline]),
   ];

@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { locale } from "./locale";
 import type { Entry, Lang } from "../../../../shared/model";
 import { Tags } from "../../../../shared/tags";
+import { CompanyLogo } from "../../../../shared/company-logo";
 export function Detail({
   item,
   entries,
@@ -14,7 +15,10 @@ export function Detail({
   const { tr, href, title } = locale(lang);
   return (
     <article>
-      <h1>{tr(item.title)}</h1>
+      <h1 className={item.kind === "experience" && item.companyLogo ? "role-title" : undefined}>
+        <CompanyLogo item={item} size={64} />
+        {tr(item.title)}
+      </h1>
       <b className="tech">
         {[tr(item.org), tr(item.period)].filter(Boolean).join(" · ")}
       </b>

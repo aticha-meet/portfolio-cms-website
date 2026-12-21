@@ -86,6 +86,7 @@ async function run() {
     }
     for (const e of expected.entries) {
       e.cover = url(e.cover);
+      e.companyLogo = url(e.companyLogo);
       e.gallery = e.gallery.map(url);
       for (const lang of ["th", "en"] as const) {
         const body = rewrite(e.body[lang]);
