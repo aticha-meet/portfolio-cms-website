@@ -340,7 +340,12 @@ function CompanyLogoField({
   return (
     <section className="company-logo-field">
       <b>โลโก้บริษัท</b>
-      <small>แสดงข้างตำแหน่งงาน · แนะนำรูปสี่เหลี่ยมจัตุรัส</small>
+      <small>แสดงหน้าช่วงเวลาทำงานบนไทม์ไลน์</small>
+      {item.cover && !item.companyLogo && (
+        <button type="button" onClick={() => onChange(item.cover)}>
+          ใช้รูปปกเป็นโลโก้บริษัท
+        </button>
+      )}
       {item.companyLogo && (
         <div className="row">
           <CompanyLogo item={item} resolve={assetUrl} size={64} />

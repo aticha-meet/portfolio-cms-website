@@ -323,6 +323,18 @@ hr {
   background: #94ec44;
   border-color: #1caa22;
 }
+.experience:has(.company-logo) a {
+  grid-template-columns: minmax(222px, 25%) 34% 1fr;
+}
+.experience-period {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.experience-period .company-logo {
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  padding: 3px;
+}
 .experience-role,
 .role-title {
   display: flex;
@@ -474,6 +486,9 @@ article div a:not(.btn) {
   .experience a {
     grid-template-columns: 28% auto;
   }
+  .experience:has(.company-logo) a {
+    grid-template-columns: 222px 1fr;
+  }
   .experience a > span {
     grid-column: 2;
   }
@@ -543,6 +558,7 @@ article div a:not(.btn) {
     gap: 9px;
   }
   .experience a,
+  .experience:has(.company-logo) a,
   .activities,
   .projects {
     grid-template-columns: 1fr;
@@ -552,6 +568,13 @@ article div a:not(.btn) {
   }
   .experience a:before {
     top: 4px;
+  }
+  .experience a:has(.company-logo):before {
+    top: 12px;
+  }
+  .experience-period .company-logo {
+    width: 44px;
+    height: 44px;
   }
   .projects {
     gap: 32px;

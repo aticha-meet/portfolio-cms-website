@@ -11,9 +11,11 @@ export function EntryCard({ entry: x, lang }: { entry: Entry; lang: Lang }) {
     <a href={href(x)}>
       {key === "experience" ? (
         <>
-          <time>{tr(x.period)}</time>
+          <div className="experience-period">
+            <CompanyLogo item={x} size={52} />
+            <time>{tr(x.period)}</time>
+          </div>
           <div className="experience-role">
-            <CompanyLogo item={x} />
             <span>
               <strong>{tr(x.title)}</strong>
               {tr(x.org)}
