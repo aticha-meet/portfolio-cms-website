@@ -8,7 +8,9 @@ const clamp = (n: number, min: number, max: number) =>
 // Positions are the centre of the sprite in viewport coordinates.
 export function heroPosition(rect: DOMRect, step: number): Perch {
   const narrow = innerWidth <= 1050;
-  const size = rect.height * (innerWidth <= 760 ? 0.49 : narrow ? 0.51 : 0.59);
+  // Keep the hanging monkey clear of the face in tall portraits.
+  const size = Math.min(rect.height, rect.width * 0.84) *
+    (innerWidth <= 760 ? 0.49 : narrow ? 0.51 : 0.59);
   const x = [
     rect.width * (narrow ? 0.88 : 0.9),
     rect.width * (narrow ? 0.88 : 0.91),
