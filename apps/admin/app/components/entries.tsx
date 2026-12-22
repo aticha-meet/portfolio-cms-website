@@ -218,7 +218,12 @@ export function EntryForm({
               change={(rows) => edit((e) => (e.gallery = rows))}
               render={(src, i) => (
                 <>
-                  <img className="thumb" src={assetUrl(src)} alt="" />
+                  <img
+                    className="thumb"
+                    style={{ objectFit: "contain" }}
+                    src={assetUrl(src)}
+                    alt=""
+                  />
                   <button
                     className="bare delete"
                     onClick={() => edit((e) => e.gallery.splice(i, 1))}

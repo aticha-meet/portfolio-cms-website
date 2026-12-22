@@ -378,13 +378,20 @@ strong {
   gap: 28px;
 }
 .projects img,
-.activities img {
+.activities a > img {
   display: block;
   width: 100%;
-  aspect-ratio: 2.15;
-  object-fit: cover;
   border-radius: 11px;
   margin-bottom: 15px;
+}
+.projects img {
+  aspect-ratio: 2.15;
+  object-fit: cover;
+}
+.activities a > img {
+  height: auto;
+  max-height: clamp(260px, 28vw, 340px);
+  object-fit: contain;
 }
 .projects strong {
   font-size: 21px;
@@ -400,6 +407,7 @@ small {
   font-size: 15px;
 }
 .activities a {
+  min-width: 0;
   padding: 19px;
   border: 2px solid var(--tint);
   border-radius: 10px;
@@ -596,6 +604,9 @@ article div a:not(.btn) {
   .activities {
     gap: 12px;
   }
+  .activities a > img {
+    max-height: min(105vw, 480px);
+  }
   section {
     margin-bottom: 54px;
   }
@@ -716,10 +727,11 @@ body {
   margin-top: 0;
 }
 .about-photo {
-  width: 100%;
-  aspect-ratio: 1.2;
-  object-fit: cover;
-  object-position: 50% 38%;
+  justify-self: center;
+  max-width: 100%;
+  max-height: clamp(360px, 41vw, 520px);
+  height: auto;
+  object-fit: contain;
   border-radius: 14px;
   border: 3px solid var(--ink);
   box-shadow: 8px 8px 0 #62bd4c;
@@ -732,7 +744,7 @@ body {
   }
   .about-photo {
     grid-row: 1;
-    width: calc(100% - 8px);
-    aspect-ratio: 1.55;
+    max-width: calc(100% - 8px);
+    max-height: min(100vw, 460px);
   }
 }

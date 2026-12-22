@@ -52,7 +52,12 @@ export function Thumb({ item }: { item: Entry }) {
   if (item.kind === "experience" && item.companyLogo)
     return <img className="thumb company-logo" src={assetUrl(item.companyLogo)} alt="" />;
   return item.cover ? (
-    <img className="thumb" src={assetUrl(item.cover)} alt="" />
+    <img
+      className="thumb"
+      style={item.kind === "activities" ? { objectFit: "contain" } : undefined}
+      src={assetUrl(item.cover)}
+      alt=""
+    />
   ) : (
     <span className="thumb placeholder">
       <PixelIcon name={item.kind} />

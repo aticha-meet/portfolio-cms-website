@@ -22,7 +22,7 @@ export function AboutFields({
         <img
           width={104}
           height={104}
-          style={{ objectFit: "cover", borderRadius: 10 }}
+          style={{ objectFit: "contain", borderRadius: 10 }}
           src={
             src.startsWith("/")
               ? (process.env.NEXT_PUBLIC_WEB_URL || "http://localhost:3000") +
